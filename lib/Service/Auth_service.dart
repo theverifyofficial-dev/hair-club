@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:hair_club/Auth/Splash.dart';
 import 'package:hair_club/Screen/Customer/Botton_nav.dart';
-import 'package:hair_club/Screen/Owner/Owner_home.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -65,7 +64,7 @@ class AuthService {
         /// USER DATA
         await prefs.setString(
           'user_id',
-          user['id'].toString() ?? '',
+          user['id'].toString() ,
         );
 
         await prefs.setString(
@@ -113,13 +112,13 @@ class AuthService {
         }
 
 
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                const BottomNavigation(),
-              ),
-            );
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const BottomNavigation(),
+          ),
+              (route) => false,
+        );
 
         }
 

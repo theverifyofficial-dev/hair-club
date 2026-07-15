@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:hair_club/Screen/Admin/Shop_form.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:animated_flip_counter/animated_flip_counter.dart';
+import '../../Custom_widget/App_shimmer.dart';
+import '../../Utilites/App_Color.dart';
+import 'Data/Customer.dart';
+import 'Data/Service.dart';
+import 'Data/Shop.dart';
+import 'Data/bookings.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -9,6 +18,154 @@ class Dashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<Dashboard> {
+
+  Map<String, dynamic> dashboardData = {};
+
+  bool isLoading = true;
+
+  List bookings = [];
+
+  List todayBookings = [];
+
+  int monthlyBookings = 0;
+
+  List services = [];
+
+  bool isLoadingServices = true;
+
+  @override
+  void initState() {
+
+    super.initState();
+
+    getDashboardCount();
+    loadBookings();
+    loadServices();
+
+
+  }
+
+  Future<void> getDashboardCount() async {
+
+    try {
+
+      final response = await http.get(
+
+        Uri.parse(
+          "https://verifyrealestateandservices.in/saloon/count_api_for_Saloon.php",
+        ),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (data["status"] == true) {
+
+        dashboardData = data["data"];
+      }
+
+    } catch (e) {
+
+      debugPrint(e.toString());
+
+    } finally {
+
+      if (mounted) {
+
+        setState(() {
+
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> loadBookings() async {
+
+    try {
+
+      final response = await http.get(
+
+        Uri.parse(
+          "https://verifyrealestateandservices.in/saloon/get_booking.php",
+        ),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (data["status"] == true) {
+
+        bookings = data["data"];
+
+        final now = DateTime.now();
+
+        todayBookings = bookings.where((booking) {
+
+          final bookingDate = DateTime.parse(
+            booking["booking_date"],
+          );
+
+          return bookingDate.year == now.year &&
+              bookingDate.month == now.month &&
+              bookingDate.day == now.day;
+
+        }).toList();
+
+        monthlyBookings = bookings.where((booking) {
+
+          final bookingDate = DateTime.parse(
+            booking["booking_date"],
+          );
+
+          return bookingDate.year == now.year &&
+              bookingDate.month == now.month;
+
+        }).length;
+      }
+
+    } catch (e) {
+
+      debugPrint(e.toString());
+    }
+
+    if (mounted) {
+
+      setState(() {});
+    }
+  }
+
+  Future<void> loadServices() async {
+
+    try {
+
+      final response = await http.get(
+
+        Uri.parse(
+          "https://verifyrealestateandservices.in/saloon/get_services.php",
+        ),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (data["status"] == true) {
+
+        services = data["data"];
+      }
+
+    } catch (e) {
+
+      debugPrint(e.toString());
+
+    } finally {
+
+      if (mounted) {
+
+        setState(() {
+
+          isLoadingServices = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +178,20 @@ class _DashboardState extends State<Dashboard> {
 
       backgroundColor: theme.scaffoldBackgroundColor,
 
-      body: SafeArea(
+      body: RefreshIndicator(
+
+        onRefresh: () async {
+
+          await Future.wait([
+
+            getDashboardCount(),
+
+            loadBookings(),
+
+            loadServices(),
+          ]);
+        },
+        child: SafeArea(
 
         child: SingleChildScrollView(
 
@@ -105,89 +275,88 @@ class _DashboardState extends State<Dashboard> {
 
               Container(
 
-                width: double.infinity,
-
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
 
                 decoration: BoxDecoration(
 
-                  borderRadius:
-                  BorderRadius.circular(28),
+                  color: Theme.of(context).cardColor,
 
-                  gradient: const LinearGradient(
-
-                    colors: [
-
-                      Color(0xFFD4A537),
-
-                      Color(0xFFE6C15A),
-                    ],
-                  ),
+                  borderRadius: BorderRadius.circular(24),
                 ),
 
-                child: Column(
-
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                child: Row(
 
                   children: [
 
-                    const Text(
-
-                      "Monthly Revenue",
-
-                      style: TextStyle(
-
-                        color: Colors.black87,
-                        fontSize: 16,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    const Text(
-
-                      "₹24,850",
-
-                      style: TextStyle(
-
-                        color: Colors.black,
-
-                        fontSize: 38,
-
-                        fontWeight:
-                        FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
                     Container(
 
-                      padding:
-                      const EdgeInsets.symmetric(
-
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
+                      padding: const EdgeInsets.all(14),
 
                       decoration: BoxDecoration(
 
-                        color: Colors.black,
+                        color: AppColors.primary.withOpacity(.15),
 
-                        borderRadius:
-                        BorderRadius.circular(12),
+                        shape: BoxShape.circle,
                       ),
 
-                      child: const Text(
+                      child: const Icon(
 
-                        "+18% This Month",
+                        Icons.calendar_month,
 
-                        style: TextStyle(
+                        color: AppColors.primary,
+                      ),
+                    ),
 
-                          color:
-                          Color(0xFFD4A537),
-                        ),
+                    const SizedBox(width: 18),
+
+                    Expanded(
+
+                      child: Column(
+
+                        crossAxisAlignment:
+                        CrossAxisAlignment.start,
+
+                        children: [
+
+                          const Text(
+
+                            "This Month",
+
+                            style: TextStyle(
+
+                              fontWeight: FontWeight.bold,
+
+                              fontSize: 18,
+                            ),
+                          ),
+
+                          const SizedBox(height: 5),
+
+                          Text(
+
+                            "$monthlyBookings Bookings",
+
+                            style: TextStyle(
+
+                              color:
+                              Theme.of(context).hintColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    Text(
+
+                      monthlyBookings.toString(),
+
+                      style: const TextStyle(
+
+                        fontSize: 34,
+
+                        fontWeight: FontWeight.bold,
+
+                        color: AppColors.primary,
                       ),
                     )
                   ],
@@ -200,53 +369,121 @@ class _DashboardState extends State<Dashboard> {
 
 
 
-        GridView.count(
+              GridView.count(
 
-        crossAxisCount: 2,
+                crossAxisCount: 2,
 
-        shrinkWrap: true,
+                shrinkWrap: true,
 
-        physics:
-        const NeverScrollableScrollPhysics(),
+                physics:
+                const NeverScrollableScrollPhysics(),
 
-        crossAxisSpacing: 15,
+                crossAxisSpacing: 15,
 
-        mainAxisSpacing: 15,
+                mainAxisSpacing: 15,
 
-        childAspectRatio:
-        screenWidth < 360
-            ? 1.15
-            : screenWidth < 420
-            ? 1.25
-            : 1.5,
+                childAspectRatio:
+                screenWidth < 360
+                    ? 1.15
+                    : screenWidth < 420
+                    ? 1.25
+                    : 1.5,
 
-        children: const [
+                children: [
 
-          DashboardCard(
-            title: "Customers",
-            value: "156",
-            icon: Icons.people,
-          ),
+                  DashboardCard(
 
-          DashboardCard(
-            title: "Bookings",
-            value: "48",
-            icon: Icons.calendar_month,
-          ),
+                    title: "Customers",
 
-          DashboardCard(
-            title: "Services",
-            value: "18",
-            icon: Icons.content_cut,
-          ),
+                    value: dashboardData["total_customer"] ?? 0,
 
-          DashboardCard(
-            title: "Categories",
-            value: "7",
-            icon: Icons.category,
-          ),
-        ],
-      ),
+                    icon: Icons.people,
+
+                    onTap: () {
+
+                      Navigator.push(
+
+                        context,
+
+                        MaterialPageRoute(
+
+                          builder: (_) =>
+                          const AdminCustomerScreen(),
+                        ),
+                      );
+                    },
+                  ),
+
+                  DashboardCard(
+
+                    title: "Bookings",
+
+                    value: dashboardData["total_booking"] ?? 0,
+
+                    icon: Icons.calendar_month,
+
+                    onTap: () {
+
+                      Navigator.push(
+
+                        context,
+
+                        MaterialPageRoute(
+
+                          builder: (_) =>
+                          const AdminBookingScreen(),
+                        ),
+                      );
+                    },
+                  ),
+
+                  DashboardCard(
+
+                    title: "Services",
+
+                    value: dashboardData["total_service"] ?? 0,
+
+                    icon: Icons.content_cut,
+
+                    onTap: () {
+
+                      Navigator.push(
+
+                        context,
+
+                        MaterialPageRoute(
+
+                          builder: (_) =>
+                          const AdminServiceScreen(),
+                        ),
+                      );
+                    },
+                  ),
+
+                  DashboardCard(
+
+                    title: "Salons",
+
+                    value: dashboardData["total_shop"] ?? 0,
+
+                    icon: Icons.storefront,
+
+                    onTap: () {
+
+                      Navigator.push(
+
+                        context,
+
+                        MaterialPageRoute(
+
+                          builder: (_) =>
+                          const AdminSalonScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
               const SizedBox(height: 30),
 
               /// QUICK ACTIONS
@@ -275,6 +512,8 @@ class _DashboardState extends State<Dashboard> {
 
                 children: [
 
+                  /// Add Shop
+
                   GestureDetector(
 
                     onTap: () {
@@ -284,30 +523,97 @@ class _DashboardState extends State<Dashboard> {
                         context,
 
                         MaterialPageRoute(
-                          builder: (_) => const AddShopScreen(),
+
+                          builder: (_) =>
+                          const AddShopScreen(),
                         ),
                       );
                     },
 
                     child: const ActionCard(
+
                       title: "Add Shop",
+
                       icon: Icons.storefront,
                     ),
                   ),
 
-                  ActionCard(
-                    title: "Category",
-                    icon: Icons.category,
+                  /// Services
+
+                  GestureDetector(
+
+                    onTap: () {
+
+                      Navigator.push(
+
+                        context,
+
+                        MaterialPageRoute(
+
+                          builder: (_) =>
+                          const AdminServiceScreen(),
+                        ),
+                      );
+                    },
+
+                    child: const ActionCard(
+
+                      title: "Services",
+
+                      icon: Icons.content_cut,
+                    ),
                   ),
 
-                  ActionCard(
-                    title: "Banner",
-                    icon: Icons.image,
+                  /// Salons
+
+                  GestureDetector(
+
+                    onTap: () {
+
+                      Navigator.push(
+
+                        context,
+
+                        MaterialPageRoute(
+
+                          builder: (_) =>
+                          const AdminSalonScreen(),
+                        ),
+                      );
+                    },
+
+                    child: const ActionCard(
+
+                      title: "Salons",
+
+                      icon: Icons.store,
+                    ),
                   ),
 
-                  ActionCard(
-                    title: "Users",
-                    icon: Icons.people,
+                  /// Customers
+
+                  GestureDetector(
+
+                    onTap: () {
+
+                      Navigator.push(
+
+                        context,
+
+                        MaterialPageRoute(
+
+                          builder: (_) =>
+                          const AdminCustomerScreen(),
+                        ),
+                      );
+                    },
+
+                    child: const ActionCard(
+
+                      title: "Customers",
+
+                      icon: Icons.people,
+                    ),
                   ),
                 ],
               ),
@@ -323,59 +629,175 @@ class _DashboardState extends State<Dashboard> {
 
               const SizedBox(height: 15),
 
-              const BookingCard(
-                name: "Rahul Sharma",
-                service: "Haircut + Beard",
-                time: "10:00 AM",
-              ),
+              todayBookings.isEmpty
 
-              const SizedBox(height: 12),
+                  ? Container(
 
-              const BookingCard(
-                name: "Aman Gupta",
-                service: "Hair Color",
-                time: "11:30 AM",
-              ),
+                padding: const EdgeInsets.all(25),
 
-              const SizedBox(height: 12),
+                decoration: BoxDecoration(
 
-              const BookingCard(
-                name: "Pawan Gupta",
-                service: "Facial + Spa",
-                time: "02:00 PM",
+                  color: Theme.of(context).cardColor,
+
+                  borderRadius: BorderRadius.circular(22),
+                ),
+
+                child: const Center(
+
+                  child: Column(
+
+                    children: [
+
+                      Icon(
+                        Icons.event_busy,
+                        size: 60,
+                        color: AppColors.primary,
+                      ),
+
+                      SizedBox(height: 15),
+
+                      Text(
+
+                        "No Bookings Today",
+
+                        style: TextStyle(
+
+                          fontSize: 18,
+
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+
+                  : ListView.separated(
+
+                shrinkWrap: true,
+
+                physics: const NeverScrollableScrollPhysics(),
+
+                itemCount: todayBookings.length,
+
+                separatorBuilder: (_, __) =>
+                const SizedBox(height: 15),
+
+                itemBuilder: (_, index) {
+
+                  final booking = todayBookings[index];
+
+                  final customer =
+                  booking["customer_details"];
+
+                  final shop =
+                  booking["shop_details"];
+
+                  final services =
+                  booking["service_details"] as List;
+
+                  final serviceNames =
+                  services
+                      .map((e) => e["service_name"])
+                      .join(", ");
+
+                  return BookingCard(
+
+                    name:
+                    customer["FullName"],
+
+                    service:
+                    serviceNames,
+
+                    time:
+                    booking["booking_time"],
+
+                    salon:
+                    shop["shop_name"],
+
+                    amount:
+                    booking["total_amount"],
+
+                    status:
+                    booking["booking_status"],
+                  );
+                },
               ),
 
               const SizedBox(height: 30),
 
               /// TOP SERVICES
 
-              sectionTitle(
-                context,
-                "Top Services",
+              Row(
+
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+                children: [
+
+                  sectionTitle(
+                    context,
+                    "Available Services",
+                  ),
+
+                  TextButton(
+
+                    onPressed: () {
+
+                      Navigator.push(
+
+                        context,
+
+                        MaterialPageRoute(
+
+                          builder: (_) =>
+                          const AdminServiceScreen(),
+                        ),
+                      );
+                    },
+
+                    child: const Text("View All"),
+                  ),
+                ],
               ),
 
               const SizedBox(height: 15),
 
-              const ServiceTile(
-                title: "Hair Cut & Style",
-              ),
+              isLoadingServices
 
-              const ServiceTile(
-                title: "Beard & Shave",
-              ),
+                  ? const AppShimmerList(
 
-              const ServiceTile(
-                title: "Hair Color",
-              ),
+                itemCount: 4,
 
-              const ServiceTile(
-                title: "Spa Massage",
+                height: 70,
+              )
+
+                  : ListView.separated(
+
+                shrinkWrap: true,
+
+                physics:
+                const NeverScrollableScrollPhysics(),
+
+                itemCount: services.length > 3
+                    ? 3
+                    : services.length,
+                separatorBuilder: (_, __) =>
+                const SizedBox(height: 10),
+
+                itemBuilder: (_, index) {
+
+                  return ServiceTile(
+
+                    service: services[index],
+                  );
+                },
               ),
 
               const SizedBox(height: 100),
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -405,8 +827,10 @@ class _DashboardState extends State<Dashboard> {
 class DashboardCard extends StatelessWidget {
 
   final String title;
-  final String value;
+  final int value;
   final IconData icon;
+  final VoidCallback? onTap;
+
 
   const DashboardCard({
 
@@ -417,6 +841,8 @@ class DashboardCard extends StatelessWidget {
     required this.value,
 
     required this.icon,
+    this.onTap,
+
   });
 
   @override
@@ -428,79 +854,83 @@ class DashboardCard extends StatelessWidget {
     final isSmall =
         width < 360;
 
-    return Container(
+    return InkWell(
 
-      padding: EdgeInsets.all(
-        isSmall ? 14 : 18,
-      ),
+        borderRadius: BorderRadius.circular(22),
 
-      decoration: BoxDecoration(
+        onTap: onTap,
 
-        color: Theme.of(context).cardColor,
+        child: Container(
 
-        borderRadius:
-        BorderRadius.circular(22),
-      ),
-
-      child: Column(
-
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
-
-        mainAxisAlignment:
-        MainAxisAlignment.spaceBetween,
-
-        children: [
-
-          Icon(
-
-            icon,
-
-            size: isSmall ? 22 : 28,
-
-            color:
-            const Color(0xFFD4A537),
+          padding: EdgeInsets.all(
+            isSmall ? 14 : 18,
           ),
 
-          FittedBox(
+          decoration: BoxDecoration(
 
-            fit: BoxFit.scaleDown,
+            color: Theme.of(context).cardColor,
 
-            child: Text(
+            borderRadius:
+            BorderRadius.circular(22),
+          ),
 
-              value,
+          child: Column(
 
-              maxLines: 1,
+            crossAxisAlignment:
+            CrossAxisAlignment.start,
 
-              style: TextStyle(
+            mainAxisAlignment:
+            MainAxisAlignment.spaceBetween,
 
-                fontSize:
-                isSmall ? 22 : 28,
+            children: [
 
-                fontWeight:
-                FontWeight.bold,
+              Icon(
+
+                icon,
+
+                size: isSmall ? 22 : 28,
+
+                color:
+                const Color(0xFFD4A537),
               ),
-            ),
+
+              FittedBox(
+
+                fit: BoxFit.scaleDown,
+
+                child: AnimatedFlipCounter(
+
+                  value: value,
+
+                  duration: const Duration(milliseconds: 800),
+
+                  textStyle: TextStyle(
+
+                    fontSize: isSmall ? 22 : 28,
+
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+
+              Text(
+
+                title,
+
+                maxLines: 2,
+
+                overflow:
+                TextOverflow.ellipsis,
+
+                style: TextStyle(
+
+                  fontSize:
+                  isSmall ? 12 : 14,
+                ),
+              ),
+            ],
           ),
-
-          Text(
-
-            title,
-
-            maxLines: 2,
-
-            overflow:
-            TextOverflow.ellipsis,
-
-            style: TextStyle(
-
-              fontSize:
-              isSmall ? 12 : 14,
-            ),
-          ),
-        ],
-      ),
-    );
+        ));
   }
 }
 
@@ -560,7 +990,10 @@ class BookingCard extends StatelessWidget {
 
   final String name;
   final String service;
+  final String salon;
   final String time;
+  final String amount;
+  final String status;
 
   const BookingCard({
 
@@ -570,11 +1003,19 @@ class BookingCard extends StatelessWidget {
 
     required this.service,
 
+    required this.salon,
+
     required this.time,
+
+    required this.amount,
+
+    required this.status,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
 
     return Container(
 
@@ -582,23 +1023,33 @@ class BookingCard extends StatelessWidget {
 
       decoration: BoxDecoration(
 
-        color: Theme.of(context).cardColor,
+        color: theme.cardColor,
 
-        borderRadius: BorderRadius.circular(18),
+        borderRadius:
+        BorderRadius.circular(22),
       ),
 
       child: Row(
 
         children: [
 
-          const CircleAvatar(
+          CircleAvatar(
+
+            radius: 26,
 
             backgroundColor:
-            Color(0xFFD4A537),
+            AppColors.primary,
 
-            child: Icon(
-              Icons.person,
-              color: Colors.black,
+            child: Text(
+
+              name[0],
+
+              style: const TextStyle(
+
+                color: Colors.black,
+
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
 
@@ -618,17 +1069,108 @@ class BookingCard extends StatelessWidget {
                   name,
 
                   style: const TextStyle(
-                    fontWeight:
-                    FontWeight.bold,
+
+                    fontWeight: FontWeight.bold,
+
+                    fontSize: 17,
                   ),
                 ),
 
-                Text(service),
+                const SizedBox(height: 4),
+
+                Text(
+
+                  salon,
+
+                  style: TextStyle(
+
+                    color: theme.hintColor,
+                  ),
+                ),
+
+                const SizedBox(height: 6),
+
+                Text(
+
+                  service,
+
+                  maxLines: 1,
+
+                  overflow:
+                  TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
 
-          Text(time),
+          Column(
+
+            crossAxisAlignment:
+            CrossAxisAlignment.end,
+
+            children: [
+
+              Text(
+
+                time,
+
+                style: const TextStyle(
+
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 6),
+
+              Text(
+
+                "₹$amount",
+
+                style: const TextStyle(
+
+                  color: AppColors.primary,
+
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 6),
+
+              Container(
+
+                padding:
+                const EdgeInsets.symmetric(
+
+                  horizontal: 10,
+
+                  vertical: 4,
+                ),
+
+                decoration: BoxDecoration(
+
+                  color: Colors.orange
+                      .withOpacity(.15),
+
+                  borderRadius:
+                  BorderRadius.circular(30),
+                ),
+
+                child: Text(
+
+                  status,
+
+                  style: const TextStyle(
+
+                    color: Colors.orange,
+
+                    fontWeight: FontWeight.bold,
+
+                    fontSize: 12,
+                  ),
+                ),
+              )
+            ],
+          )
         ],
       ),
     );
@@ -637,26 +1179,138 @@ class BookingCard extends StatelessWidget {
 
 class ServiceTile extends StatelessWidget {
 
-  final String title;
+  final Map service;
 
   const ServiceTile({
+
     super.key,
-    required this.title,
+
+    required this.service,
   });
 
   @override
   Widget build(BuildContext context) {
 
-    return ListTile(
+    final theme = Theme.of(context);
 
-      contentPadding: EdgeInsets.zero,
+    final isMen = service["gender"]
+        .toString()
+        .toLowerCase() ==
+        "men";
 
-      leading: const Icon(
-        Icons.content_cut,
-        color: Color(0xFFD4A537),
+    return Container(
+
+      padding: const EdgeInsets.all(14),
+
+      decoration: BoxDecoration(
+
+        color: theme.cardColor,
+
+        borderRadius:
+        BorderRadius.circular(18),
       ),
 
-      title: Text(title),
+      child: Row(
+
+        children: [
+
+          ClipRRect(
+
+            borderRadius:
+            BorderRadius.circular(12),
+
+            child: Image.network(
+
+              "https://verifyrealestateandservices.in/saloon/${service["service_image"]}",
+
+              width: 55,
+
+              height: 55,
+
+              fit: BoxFit.cover,
+            ),
+          ),
+
+          const SizedBox(width: 15),
+
+          Expanded(
+
+            child: Column(
+
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+
+              children: [
+
+                Text(
+
+                  service["service_name"],
+
+                  style: const TextStyle(
+
+                    fontWeight:
+                    FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                Text(
+
+                  "Service #${service["id"]}",
+
+                  style: TextStyle(
+
+                    color: theme.hintColor,
+
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Container(
+
+            padding:
+            const EdgeInsets.symmetric(
+
+              horizontal: 12,
+
+              vertical: 6,
+            ),
+
+            decoration: BoxDecoration(
+
+              color: isMen
+
+                  ? Colors.blue.withOpacity(.12)
+
+                  : Colors.pink.withOpacity(.12),
+
+              borderRadius:
+              BorderRadius.circular(20),
+            ),
+
+            child: Text(
+
+              service["gender"],
+
+              style: TextStyle(
+
+                color: isMen
+
+                    ? Colors.blue
+
+                    : Colors.pink,
+
+                fontWeight:
+                FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -12,6 +12,9 @@ class ShopModel {
   final String totalSeats;
   final String totalBarbers;
   final String gender;
+  final int totalBookingCount;
+  final int monthlyBookingCount;
+  final int totalRevenue;
 
   final List<BarberModel> barbers;
 
@@ -32,6 +35,9 @@ class ShopModel {
     required this.gender,
     required this.barbers,
     required this.categoryDetails,
+    required this.totalBookingCount,
+    required this.monthlyBookingCount,
+    required this.totalRevenue,
 
   });
 
@@ -71,6 +77,24 @@ class ShopModel {
 
       gender:
       json["gender"] ?? "Unisex",
+
+      totalBookingCount:
+      int.tryParse(
+        json["total_booking_count"].toString(),
+      ) ??
+          0,
+
+      monthlyBookingCount:
+      int.tryParse(
+        json["monthly_booking_count"].toString(),
+      ) ??
+          0,
+
+      totalRevenue:
+      int.tryParse(
+        json["total_revenue"].toString(),
+      ) ??
+          0,
 
       barbers:
       (json["barbers"] as List)

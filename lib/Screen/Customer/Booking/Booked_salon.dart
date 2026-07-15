@@ -1,9 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:hair_club/Utilites/App_Color.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+
 
 class MyBookingsScreen extends StatefulWidget {
 
@@ -16,8 +16,7 @@ class MyBookingsScreen extends StatefulWidget {
       _MyBookingsScreenState();
 }
 
-class _MyBookingsScreenState
-    extends State<MyBookingsScreen> {
+class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
   bool isLoading = true;
 

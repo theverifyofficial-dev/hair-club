@@ -305,40 +305,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
 
                       Container(
+
                         height: 55,
                         width: 55,
 
                         decoration: BoxDecoration(
 
-                          color: AppColors.primary,
+                          color: const Color(0xFFD4A537),
 
                           borderRadius:
                           BorderRadius.circular(18),
                         ),
 
-                        child: ClipRRect(
-
-                          borderRadius:
-                          BorderRadius.circular(18),
-
-                          child: profileImage.isNotEmpty
-
-                              ? Image.network(
-
-                            profileImage,
-
-                            fit: BoxFit.cover,
-                          )
-
-                              : const Icon(
-
-                            Icons.person,
-
-                            color: Colors.black,
-                          ),
+                        child: const Icon(
+                          Icons.person,
+                          color: Colors.black,
                         ),
-                      ),
-
+                      )
                     ],
                   ),
                 ],
